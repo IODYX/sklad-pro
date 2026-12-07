@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Склад PRO</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#151d31;--panel2:#1d2941;--line:#2b3853;--muted:#9aa8c2;--text:#f4f7ff;--accent:#8b9cff;--green:#4ade80;--red:#fb7185;--yellow:#fbbf24}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#111a30,#080c17 65%);color:var(--text);font:16px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+header{padding:22px 18px 12px;max-width:980px;margin:auto}h1{font-size:27px;margin:0}header p{margin:5px 0;color:var(--muted);font-size:13px}
+main{max-width:980px;margin:auto;padding:0 14px 100px}.top{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:12px 0}
+select,input,button{font:inherit;color:var(--text);border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:12px}
+select,input{width:100%;min-width:0}button{cursor:pointer;font-weight:650}button.primary{background:var(--accent);color:#10162b;border:0}button.ghost{background:var(--panel);}.tabs{display:flex;gap:7px;overflow:auto;margin:14px 0}.tabs button{white-space:nowrap;padding:10px 14px}.tabs button.active{background:var(--accent);color:#10162b;border-color:transparent}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat,.card{background:rgba(21,29,49,.95);border:1px solid var(--line);border-radius:17px;padding:15px}.stat small,.muted{color:var(--muted)}.stat strong{display:block;font-size:25px;margin-top:5px}
+.card{margin:10px 0}.card h3{margin:0 0 12px;font-size:17px}.row{display:flex;gap:9px;align-items:center}.row>*{flex:1}.stack{display:grid;gap:10px}.hidden{display:none!important}.item{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.item b{display:block}.pill{font-size:12px;color:var(--muted)}.qty{font-size:18px;font-weight:750;white-space:nowrap}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.actions button{padding:8px 11px;font-size:13px}
+.mic{width:100%;padding:20px;border-radius:18px;font-size:18px;background:linear-gradient(135deg,#9aa8ff,#7284ed);color:#10162b;border:0}.mic.listening{background:var(--red);color:#210811}.notice{font-size:12px;color:var(--muted);line-height:1.5}.danger{color:var(--red)}.good{color:var(--green)}.empty{text-align:center;padding:25px;color:var(--muted)}
+nav{position:fixed;bottom:0;left:0;right:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:#0b1020ee;border-top:1px solid var(--line);backdrop-filter:blur(14px);display:flex;justify-content:center;gap:8px}
+nav button{max-width:300px;flex:1}.small{font-size:13px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.formgrid .wide{grid-column:1/-1}
+@media(min-width:700px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.formgrid{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header><h1>Склад PRO</h1><p>Учёт реквизита и расходников для научных мероприятий</p></header>
+<main>
+<div class="top">
+  <div class="small muted">Сотрудник</div>
+  <select id="employee" aria-label="Сотрудник"><option>Сотрудник 1</option><option>Сотрудник 2</option><option>Сотрудник 3</option></select>
+</div>
+<div class="grid">
+  <div class="stat"><small>Позиций в каталоге</small><strong id="statProducts">0</strong></div>
+  <div class="stat"><small>Всего наименований с остатком</small><strong id="statInStock">0</strong></div>
+  <div class="stat"><small>Операций</small><strong id="statOps">0</strong></div>
+  <div class="stat"><small>Низкий остаток</small><strong id="statLow">0</strong></div>
+</div>
+<div class="tabs">
+<button class="active" data-tab="stock">Склад</button><button data-tab="voice">Голос</button><button data-tab="history">История</button><button data-tab="settings">Настройки</button>
+</div>
+<section id="tab-stock">
+<div class="card"><div class="row"><h3 style="flex:2">Остатки</h3><button class="primary" id="addProductBtn">＋ Товар</button></div><input id="search" placeholder="Поиск по названию или категории"></div>
+<div id="stockList"></div>
+</section>
+<section id="tab-voice" class="hidden">
+<div class="card"><h3>Голосовая операция</h3><button id="mic" class="mic">🎙 Нажми и говори</button><p id="voiceStatus" class="notice">Например: «Приход 20 упаковок перчаток» или «Списать 5 пипеток на школьное шоу».</p>
+<label class="small muted">Распознанный текст</label><input id="voiceText" placeholder="Здесь появится распознанная команда">
+<div class="actions"><button class="primary" id="parseVoice">Разобрать команду</button></div>
+<p class="notice">Распознавание речи зависит от браузера. Если микрофон не поддерживается, введи команду вручную.</p></div>
+<div class="card"><h3>Быстрая операция вручную</h3>
+<div class="formgrid">
+<select id="opType"><option value="in">Приход</option><option value="out">Расход</option><option value="adjust">Корректировка</option></select>
+<select id="opProduct"><option value="">Выбери товар</option></select>
+<input id="opQty" type="number" min="0.001" step="any" placeholder="Количество">
+<input id="opUnit" placeholder="Ед. изм. (например, шт.)">
+<input id="opEvent" class="wide" placeholder="Куда / мероприятие (необязательно)">
+<input id="opNote" class="wide" placeholder="Комментарий (необязательно)">
+</div><div class="actions"><button class="primary" id="saveOp">Записать операцию</button></div>
+</div></section>
+<section id="tab-history" class="hidden"><div class="card"><h3>История операций</h3><input id="historySearch" placeholder="Поиск по товару, сотруднику или мероприятию"></div><div id="historyList"></div></section>
+<section id="tab-settings" class="hidden">
+<div class="card"><h3>Добавить товар</h3><div class="formgrid">
+<input id="pName" placeholder="Название товара"><input id="pSku" placeholder="Артикул / код (необязательно)">
+<select id="pCategory"><option>Защитные материалы</option><option>Лабораторные расходники</option><option>Реактивы</option><option>Химическая посуда и стекло</option><option>Реквизит и оборудование</option><option>Прочее</option></select>
+<input id="pUnit" placeholder="Единица измерения (шт., уп., л...)">
+<input id="pMin" type="number" min="0" step="any" placeholder="Минимальный остаток">
+<input id="pExpiry" type="date" placeholder="Срок годности (если нужен)">
+</div><div class="actions"><button class="primary" id="saveProduct">Добавить в каталог</button></div></div>
+<div class="card"><h3>Сотрудники</h3><p class="notice">Пока доступны три тестовых профиля. Позже добавим управление списком сотрудников.</p></div>
+<div class="card"><h3>Данные</h3><p class="notice">Эта стартовая версия хранит данные в браузере на этом устройстве. Для общей работы нескольких сотрудников подключим Google Sheets на следующем этапе. Не используй её пока как единственный источник складского учёта.</p><div class="actions"><button class="ghost" id="export">Экспортировать CSV</button><button class="ghost" id="backup">Скачать резервную копию</button><button class="ghost danger" id="clear">Очистить демоданные</button></div></div>
+</section>
+</main>
+<nav><button class="primary" id="navStock">Склад</button><button class="ghost" id="navVoice">🎙 Голосовая операция</button></nav>
+<script>
+const KEY='skladpro_v1';
+let db=JSON.parse(localStorage.getItem(KEY)||'{"products":[],"ops":[]}');
+const $=id=>document.getElementById(id);
+function persist(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function balance(pid){return db.ops.filter(o=>o.pid===pid).reduce((s,o)=>s+(o.type==='in'?o.qty:o.type==='out'?-o.qty:o.delta),0)}
+function render(){
+ $('statProducts').textContent=db.products.length;$('statInStock').textContent=db.products.filter(p=>balance(p.id)>0).length;$('statOps').textContent=db.ops.length;$('statLow').textContent=db.products.filter(p=>balance(p.id)<=Number(p.min||0)).length;
+ const q=$('search').value.toLowerCase();
+ let products=db.products.filter(p=>(p.name+' '+p.category+' '+p.sku).toLowerCase().includes(q));
+ $('stockList').innerHTML=products.length?products.map(p=>{let b=balance(p.id),low=b<=Number(p.min||0);return `<div class="card"><div class="item"><div><b>${esc(p.name)}</b><span class="pill">${esc(p.category)} · ${esc(p.sku||'без артикула')}</span><div class="pill">${p.expiry?'Срок годности: '+esc(p.expiry):''}</div></div><div class="qty ${low?'danger':'good'}">${b} ${esc(p.unit)}</div></div><div class="actions"><button class="ghost" onclick="quick('${p.id}','in')">＋ Приход</button><button class="ghost" onclick="quick('${p.id}','out')">− Расход</button></div></div>`}).join(''):'<div class="empty">Каталог пока пуст. Добавь первые товары в настройках.</div>';
+ $('opProduct').innerHTML='<option value="">Выбери товар</option>'+db.products.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
+ let hq=$('historySearch').value.toLowerCase(),ops=[...db.ops].reverse().filter(o=>(o.name+' '+o.employee+' '+o.event+' '+o.note).toLowerCase().includes(hq));
+ $('historyList').innerHTML=ops.length?ops.map(o=>`<div class="card"><div class="item"><div><b>${esc(o.name)}</b><span class="pill">${new Date(o.date).toLocaleString('ru-RU')} · ${esc(o.employee)}</span><div class="pill">${esc(o.event||'Без мероприятия')} ${o.note?'· '+esc(o.note):''}</div></div><div class="qty ${o.type==='out'?'danger':'good'}">${o.type==='in'?'+':o.type==='out'?'−':'±'}${o.qty} ${esc(o.unit)}</div></div><span class="pill">${o.type==='in'?'Приход':o.type==='out'?'Расход':'Корректировка'}</span></div>`).join(''):'<div class="empty">Операций пока нет.</div>';
+}
+function showTab(name){document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));$('tab-'+name).classList.remove('hidden');document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===name))}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+$('navStock').onclick=()=>showTab('stock');$('navVoice').onclick=()=>showTab('voice');
+$('search').oninput=render;$('historySearch').oninput=render;
+$('addProductBtn').onclick=()=>showTab('settings');
+$('saveProduct').onclick=()=>{let name=$('pName').value.trim(),unit=$('pUnit').value.trim();if(!name||!unit)return alert('Укажи название и единицу измерения.');if(db.products.some(p=>p.name.toLowerCase()===name.toLowerCase()))return alert('Такой товар уже есть в каталоге.');db.products.push({id:crypto.randomUUID(),name,sku:$('pSku').value.trim(),category:$('pCategory').value,unit,min:Number($('pMin').value||0),expiry:$('pExpiry').value});['pName','pSku','pUnit','pMin','pExpiry'].forEach(id=>$(id).value='');persist();showTab('stock')};
+function addOp(pid,type,qty,event='',note=''){let p=db.products.find(x=>x.id===pid);if(!p||!qty||qty<=0)return alert('Проверь товар и количество.');let current=balance(pid);if(type==='out'&&qty>current)return alert(`Недостаточно остатка. Сейчас: ${current} ${p.unit}.`);db.ops.push({id:crypto.randomUUID(),pid,name:p.name,type,qty,delta:type==='adjust'?qty:0,unit:p.unit,event,note,employee:$('employee').value,date:new Date().toISOString()});persist()}
+$('saveOp').onclick=()=>{let pid=$('opProduct').value,p=db.products.find(x=>x.id===pid),qty=Number($('opQty').value);if(!p)return alert('Выбери товар.');if($('opUnit').value.trim()&&$('opUnit').value.trim()!==p.unit)return alert('Единица не совпадает с карточкой товара: '+p.unit);addOp(pid,$('opType').value,qty,$('opEvent').value.trim(),$('opNote').value.trim());$('opQty').value='';$('opEvent').value='';$('opNote').value=''};
+window.quick=(pid,type)=>{showTab('voice');$('opProduct').value=pid;$('opType').value=type;$('opQty').focus()};
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;let rec;
+if(SpeechRecognition){rec=new SpeechRecognition();rec.lang='ru-RU';rec.interimResults=false;rec.onstart=()=>{$('mic').classList.add('listening');$('mic').textContent='Слушаю…'};rec.onend=()=>{$('mic').classList.remove('listening');$('mic').textContent='🎙 Нажми и говори'};rec.onresult=e=>{$('voiceText').value=e.results[0][0].transcript;$('voiceStatus').textContent='Речь распознана. Проверь текст и нажми «Разобрать команду».'}}
+$('mic').onclick=()=>{if(!rec){$('voiceStatus').textContent='В этом браузере голосовое распознавание не поддерживается. Введи команду вручную.';return}try{rec.start()}catch(e){$('voiceStatus').textContent='Микрофон уже активен или браузер запретил доступ.'}};
+$('parseVoice').onclick=()=>{let t=$('voiceText').value.toLowerCase().trim();if(!t)return alert('Сначала введи или произнеси команду.');let type=/спис|расход|выдал|ушл[оа]/.test(t)?'out':'in';let num=t.match(/\d+(?:[,.]\d+)?/);let qty=num?Number(num[0].replace(',','.')):0;let p=db.products.find(x=>t.includes(x.name.toLowerCase()));if(!p){$('voiceStatus').textContent='Не смог однозначно определить товар. Выбери его вручную в форме ниже.';showTab('voice');return}if(!qty){$('voiceStatus').textContent='Не нашёл количество. Укажи его вручную.';showTab('voice');return}let eventMatch=t.match(/(?:на мероприятие|на|для)\s+(.+)$/);$('opType').value=type;$('opProduct').value=p.id;$('opQty').value=qty;$('opEvent').value=eventMatch?eventMatch[1]:'';$('voiceStatus').textContent=`Распознано: ${type==='in'?'приход':'расход'} ${qty} ${p.unit} · ${p.name}. Проверь форму и нажми «Записать операцию».`;};
+$('export').onclick=()=>{let rows=[['Дата','Сотрудник','Операция','Товар','Количество','Ед.','Мероприятие','Комментарий'],...db.ops.map(o=>[o.date,o.employee,o.type,o.name,o.qty,o.unit,o.event,o.note])];let csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\n');download('sklad-pro-history.csv','\ufeff'+csv,'text/csv;charset=utf-8')};
+$('backup').onclick=()=>download('sklad-pro-backup.json',JSON.stringify(db,null,2),'application/json');
+$('clear').onclick=()=>{if(confirm('Удалить все товары и операции с этого устройства?')){db={products:[],ops:[]};persist()}};
+function download(name,data,type){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
+render();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>
